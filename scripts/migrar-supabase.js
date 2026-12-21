@@ -4,6 +4,7 @@ const fs = require("fs");
 const path = require("path");
 const Database = require("better-sqlite3");
 const { criarClienteAdministrativo } = require("../src/supabase");
+const crypto = require("crypto");
 
 async function executar() {
   const supabase = criarClienteAdministrativo();
@@ -38,15 +39,36 @@ async function executar() {
       const existente = existentes.data.users.find(
         (usuario) => usuario.email?.toLowerCase() === eMails[indice].toLowerCase()
       );
-      if (existente) continue;
+      if (existente) {
+        await supabase.from("user_profiles").upsert({
+          id: existente.id,
+          nome: nomes[indice],
+          role: indice === 0 ? "admin" : "editor",
+          ativo: true
+        });
+        continue;
+      }
+
+      const senhaIndividual = crypto.randomBytes(12).toString("base64url");
 
       const usuario = await supabase.auth.admin.createUser({
         email: eMails[indice],
-        password: senhaTemporaria,
+        password: senhaIndividual,
         email_confirm: true,
-        user_metadata: { nome: nomes[indice] }
+        user_metadata: {
+          nome: nomes[indice],
+          role: indice === 0 ? "admin" : "editor",
+          trocar_senha: true
+        }
       });
       if (usuario.error) throw usuario.error;
+
+      await supabase.from("user_profiles").insert({
+        id: usuario.data.user.id,
+        nome: nomes[indice],
+        role: indice === 0 ? "admin" : "editor",
+        ativo: true
+      });
     }
   }
 

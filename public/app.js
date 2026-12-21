@@ -3,9 +3,7 @@
 let eventoInstalacao = null;
 
 async function iniciarPwa() {
-  if ("serviceWorker" in navigator) {
-    await navigator.serviceWorker.register("/sw.js");
-  }
+  return;
 }
 
 window.addEventListener("beforeinstallprompt", (event) => {

@@ -71,6 +71,36 @@ textarea:focus-visible {
   display: none !important;
 }
 
+#aviso-atualizacao {
+  position: fixed;
+  z-index: 100;
+  right: 18px;
+  bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100% - 36px);
+  border: 1px solid #b9c6dc;
+  border-radius: 14px;
+  padding: 10px 10px 10px 14px;
+  background: #fff;
+  color: var(--navy);
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: 0 16px 40px rgb(16 24 40 / 18%);
+}
+
+#aviso-atualizacao button {
+  min-height: 38px;
+  border: 0;
+  border-radius: 9px;
+  padding: 8px 12px;
+  background: var(--blue);
+  color: #fff;
+  font-weight: 750;
+  cursor: pointer;
+}
+
 .barra-navegacao {
   position: sticky;
   top: 0;

@@ -4,6 +4,7 @@ const express = require("express");
 const fs = require("fs");
 const path = require("path");
 const cookieSession = require("cookie-session");
+const crypto = require("crypto");
 const webPush = require("web-push");
 const { openDatabase } = require("./src/db");
 const { autenticarUsuario, criarLimitadorTentativas } = require("./src/auth");
@@ -22,6 +23,12 @@ fs.mkdirSync(dataDir, { recursive: true });
 const db = openDatabase(dataDir);
 const podeTentarLogin = criarLimitadorTentativas();
 
+const segredoSessao = process.env.SESSION_SECRET;
+if (process.env.NODE_ENV === "production" && (!segredoSessao || segredoSessao.length < 32)) {
+  throw new Error("SESSION_SECRET deve ter pelo menos 32 caracteres em produção.");
+}
+const segredoLocal = segredoSessao || crypto.randomBytes(32).toString("hex");
+
 if (process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY) {
   webPush.setVapidDetails(
     process.env.VAPID_SUBJECT || "mailto:admin@localhost",
@@ -34,7 +41,7 @@ app.disable("x-powered-by");
 app.use(express.json());
 app.use(cookieSession({
   name: "sessao",
-  keys: [process.env.SESSION_SECRET || "troque-esta-chave-local-por-uma-chave-longa"],
+  keys: [segredoLocal],
   httpOnly: true,
   secure: process.env.NODE_ENV === "production",
   sameSite: "lax",
@@ -56,22 +63,45 @@ app.post("/api/login", async (req, res) => {
   const usuario = autenticarUsuario(req.body && req.body.senha, process.env);
   if (usuario) {
     req.session.autorizado = true;
-    req.session.usuario = { id: usuario.id, nome: usuario.nome };
+    req.session.usuario = {
+      id: usuario.id,
+      nome: usuario.nome,
+      role: usuario.id === "dono" ? "admin" : "editor"
+    };
     return res.json({ ok: true, usuario: req.session.usuario });
   }
 
   const supabase = criarClienteSupabase();
   if (supabase && req.body && req.body.email && req.body.senha) {
+    const emailsPermitidos = [
+      process.env.SUPABASE_EMAIL_1,
+      process.env.SUPABASE_EMAIL_2,
+      process.env.SUPABASE_EMAIL_3
+    ].filter(Boolean).map((email) => email.toLowerCase());
+    const emailInformado = String(req.body.email).toLowerCase();
+    if (!emailsPermitidos.includes(emailInformado)) {
+      return res.status(403).json({ erro: "Usuário não autorizado." });
+    }
+
     const tentativa = await supabase.auth.signInWithPassword({
       email: req.body.email,
       password: req.body.senha
     });
     if (!tentativa.error && tentativa.data.user) {
+      const perfil = await supabase
+        .from("user_profiles")
+        .select("nome, ativo, role")
+        .eq("id", tentativa.data.user.id)
+        .maybeSingle();
+      if (perfil.error || !perfil.data || perfil.data.ativo !== true) {
+        return res.status(403).json({ erro: "Usuário desativado ou sem perfil." });
+      }
+
       req.session.autorizado = true;
       req.session.usuario = {
         id: tentativa.data.user.id,
-        nome: tentativa.data.user.user_metadata.nome ||
-          tentativa.data.user.email
+        nome: perfil.data.nome || tentativa.data.user.email,
+        role: perfil.data.role === "admin" ? "admin" : "editor"
       };
       req.session.supabaseAccessToken = tentativa.data.session.access_token;
       return res.json({ ok: true, usuario: req.session.usuario });

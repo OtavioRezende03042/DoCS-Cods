@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "vencimentos-v8";
+const CACHE_NAME = "vencimentos-v9";
 const ARQUIVOS_BASE = [
   "/",
   "/index.html",
@@ -14,6 +14,7 @@ const ARQUIVOS_BASE = [
   "/prazo.js",
   "/configuracoes.html",
   "/push.js",
+  "/atualizacao.js",
   "/manifest.json",
   "/icons/icon-192.svg",
   "/icons/icon-512.svg"
@@ -36,6 +37,12 @@ self.addEventListener("activate", (event) => {
       ))
       .then(() => self.clients.claim())
   );
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener("push", (event) => {

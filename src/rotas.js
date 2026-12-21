@@ -39,10 +39,39 @@ function exigirLogin(req, res, next) {
   next();
 }
 
+function exigirAdmin(req, res, next) {
+  if (!req.session || !req.session.usuario ||
+      req.session.usuario.role !== "admin") {
+    return res.status(403).json({ erro: "Ação exclusiva do administrador." });
+  }
+  next();
+}
+
 function dataValidaISO(valor) {
   return typeof valor === "string" &&
     /^\d{4}-\d{2}-\d{2}$/.test(valor) &&
     DateTime.fromISO(valor).isValid;
+}
+
+function assinaturaArquivoValida(caminho, mime) {
+  const arquivo = fs.openSync(caminho, "r");
+  const tamanho = Math.min(12, fs.fstatSync(arquivo).size);
+  const buffer = Buffer.alloc(tamanho);
+  fs.readSync(arquivo, buffer, 0, tamanho, 0);
+  fs.closeSync(arquivo);
+
+  if (mime === "application/pdf") {
+    return buffer.subarray(0, 5).toString("ascii").startsWith("%PDF-");
+  }
+  if (mime === "image/jpeg") {
+    return buffer.length >= 3 &&
+      buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+  }
+  if (mime === "image/png") {
+    const assinatura = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    return buffer.subarray(0, 8).equals(assinatura);
+  }
+  return false;
 }
 
 function calcularPainel(db, hoje, vehicleId) {
@@ -406,6 +435,15 @@ function criarRotas(db, dataDir) {
         return res.status(400).json({ erro: "Selecione PDF, JPG ou PNG." });
       }
 
+      for (const arquivo of req.files) {
+        if (!assinaturaArquivoValida(arquivo.path, arquivo.mimetype)) {
+          fs.rmSync(arquivo.path);
+          return res.status(400).json({
+            erro: "O conteúdo do arquivo não corresponde ao formato declarado."
+          });
+        }
+      }
+
       const inserir = db.prepare(`
         INSERT INTO document_attachments
           (document_id, nome_original, nome_arquivo, tipo_mime, tamanho, criado_em)
@@ -529,7 +567,7 @@ function criarRotas(db, dataDir) {
     res.json({ ok: true, recebidas });
   });
 
-  router.post("/admin/rodar-avisos", async (req, res) => {
+  router.post("/admin/rodar-avisos", exigirAdmin, async (req, res) => {
     const hoje = req.body && req.body.hoje;
     const simular = Boolean(req.body && req.body.simular);
     try {
@@ -544,7 +582,7 @@ function criarRotas(db, dataDir) {
     }
   });
 
-  router.get("/admin/configuracoes", (_req, res) => {
+  router.get("/admin/configuracoes", exigirAdmin, (_req, res) => {
     const dados = db.prepare(
       "SELECT chave, valor FROM settings WHERE chave IN ('marcos_padrao','horario_envio','ultima_execucao')"
     ).all();
@@ -553,7 +591,7 @@ function criarRotas(db, dataDir) {
     res.json(resultado);
   });
 
-  router.put("/admin/configuracoes", (req, res) => {
+  router.put("/admin/configuracoes", exigirAdmin, (req, res) => {
     const marcos = req.body && req.body.marcos_padrao;
     const horario = req.body && req.body.horario_envio;
 
@@ -573,7 +611,7 @@ function criarRotas(db, dataDir) {
     res.json({ ok: true });
   });
 
-  router.get("/admin/backup", async (_req, res) => {
+  router.get("/admin/backup", exigirAdmin, async (_req, res) => {
     try {
       const destino = await criarBackup(db, dataDir);
       res.download(destino, path.basename(destino));

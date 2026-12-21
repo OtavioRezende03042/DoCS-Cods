@@ -16,4 +16,6 @@ test("arquivo de migracao Supabase contem usuarios compartilhados e anexos", () 
   assert.match(sql, /create table if not exists public\.documents/);
   assert.match(sql, /create table if not exists public\.document_attachments/);
   assert.match(sql, /insert into storage\.buckets/);
+  assert.match(sql, /usuario_ativo/);
+  assert.match(sql, /usuario_admin/);
 });
