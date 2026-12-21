@@ -14,61 +14,58 @@ async function executar() {
 
   const dataDir = process.env.DATA_DIR || path.join(__dirname, "..", "data");
   const banco = new Database(path.join(dataDir, "app.db"), { readonly: true });
-  const eMails = [
-    process.env.SUPABASE_EMAIL_1,
-    process.env.SUPABASE_EMAIL_2,
-    process.env.SUPABASE_EMAIL_3
-  ].filter(Boolean);
-  const nomes = [
-    process.env.APP_USER_1 || "Dono",
-    process.env.APP_USER_2 || "Usuário 2",
-    process.env.APP_USER_3 || "Usuário 3"
-  ];
+  const usuarios = [
+    { email: process.env.SUPABASE_EMAIL_1, nome: process.env.APP_USER_1 || "Dono", role: "admin" },
+    { email: process.env.SUPABASE_EMAIL_2, nome: process.env.APP_USER_2 || "Usuário 2", role: "editor" },
+    { email: process.env.SUPABASE_EMAIL_3, nome: process.env.APP_USER_3 || "Usuário 3", role: "editor" }
+  ].filter((usuario) => usuario.email);
   const senhaTemporaria = process.env.SUPABASE_TEMP_PASSWORD;
 
-  if (eMails.length === 0) {
+  if (usuarios.length === 0) {
     throw new Error("Configure SUPABASE_EMAIL_1, SUPABASE_EMAIL_2 e SUPABASE_EMAIL_3.");
   }
   if (senhaTemporaria) {
-    for (let indice = 0; indice < eMails.length; indice += 1) {
+    for (const usuarioConfig of usuarios) {
       const existentes = await supabase.auth.admin.listUsers({
         page: 1,
         perPage: 100
       });
       if (existentes.error) throw existentes.error;
       const existente = existentes.data.users.find(
-        (usuario) => usuario.email?.toLowerCase() === eMails[indice].toLowerCase()
+        (usuario) => usuario.email?.toLowerCase() === usuarioConfig.email.toLowerCase()
       );
       if (existente) {
-        await supabase.from("user_profiles").upsert({
+        const perfil = await supabase.from("user_profiles").upsert({
           id: existente.id,
-          nome: nomes[indice],
-          role: indice === 0 ? "admin" : "editor",
+          nome: usuarioConfig.nome,
+          role: usuarioConfig.role,
           ativo: true
         });
+        if (perfil.error) throw perfil.error;
         continue;
       }
 
       const senhaIndividual = crypto.randomBytes(12).toString("base64url");
 
       const usuario = await supabase.auth.admin.createUser({
-        email: eMails[indice],
+        email: usuarioConfig.email,
         password: senhaIndividual,
         email_confirm: true,
         user_metadata: {
-          nome: nomes[indice],
-          role: indice === 0 ? "admin" : "editor",
+          nome: usuarioConfig.nome,
+          role: usuarioConfig.role,
           trocar_senha: true
         }
       });
       if (usuario.error) throw usuario.error;
 
-      await supabase.from("user_profiles").insert({
+      const perfil = await supabase.from("user_profiles").insert({
         id: usuario.data.user.id,
-        nome: nomes[indice],
-        role: indice === 0 ? "admin" : "editor",
+        nome: usuarioConfig.nome,
+        role: usuarioConfig.role,
         ativo: true
       });
+      if (perfil.error) throw perfil.error;
     }
   }
 
@@ -98,7 +95,7 @@ async function executar() {
   const documentos = banco.prepare("SELECT * FROM documents").all();
   for (const documento of documentos) {
     const veiculo = veiculos.find((item) => item.id === documento.vehicle_id);
-    if (!veiculo) continue;
+    if (!veiculo) throw new Error(`Veiculo local ${documento.vehicle_id} do prazo ${documento.id} nao encontrado.`);
 
     const resultado = await supabase.from("documents").insert({
       vehicle_id: veiculo.id_novo,
@@ -119,10 +116,10 @@ async function executar() {
     const anexos = banco.prepare("SELECT * FROM document_attachments").all();
     for (const anexo of anexos) {
       const documento = documentos.find((item) => item.id === anexo.document_id);
-      if (!documento) continue;
+      if (!documento) throw new Error(`Prazo local ${anexo.document_id} do anexo ${anexo.id} nao encontrado.`);
 
       const origem = path.join(dataDir, "anexos", anexo.nome_arquivo);
-      if (!fs.existsSync(origem)) continue;
+      if (!fs.existsSync(origem)) throw new Error(`Arquivo do anexo local nao encontrado: ${anexo.nome_arquivo}`);
       const destino = `${documento.id_novo}/${anexo.nome_arquivo}`;
       const bytes = fs.readFileSync(origem);
       const enviado = await supabase.storage
@@ -139,6 +136,31 @@ async function executar() {
       });
       if (registro.error) throw registro.error;
     }
+  }
+
+  const logs = banco.prepare("SELECT * FROM notification_log").all();
+  for (const log of logs) {
+    const documento = documentos.find((item) => item.id === log.document_id);
+    if (!documento) continue;
+    const resultado = await supabase.from("notification_log").upsert({
+      document_id: documento.id_novo,
+      vencimento: log.vencimento,
+      marco_dias: log.marco_dias,
+      enviado_em: log.enviado_em
+    }, { onConflict: "document_id,vencimento,marco_dias,enviado_em" });
+    if (resultado.error) throw resultado.error;
+  }
+
+  const settings = banco.prepare("SELECT chave, valor FROM settings").all();
+  if (process.env.VAPID_PUBLIC_KEY) {
+    settings.push({ chave: "vapid_public_key", valor: process.env.VAPID_PUBLIC_KEY });
+  }
+  for (const setting of settings) {
+    const resultado = await supabase.from("settings").upsert({
+      chave: setting.chave,
+      valor: setting.valor
+    }, { onConflict: "chave" });
+    if (resultado.error) throw resultado.error;
   }
 
   banco.close();

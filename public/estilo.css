@@ -166,7 +166,7 @@ textarea:focus-visible {
   color: var(--navy);
 }
 
-.barra-navegacao a[href$=".html"]:not([href="/index.html"]) {
+.barra-navegacao a[href$=".html"]:not([href="./index.html"]) {
   white-space: nowrap;
 }
 

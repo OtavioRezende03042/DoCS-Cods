@@ -1,23 +1,25 @@
 "use strict";
 
-const CACHE_NAME = "vencimentos-v9";
+const CACHE_NAME = "vencimentos-v10";
 const ARQUIVOS_BASE = [
-  "/",
-  "/index.html",
-  "/entrar.html",
-  "/veiculos.html",
-  "/prazo.html",
-  "/estilo.css",
-  "/app.js",
-  "/login.js",
-  "/veiculos.js",
-  "/prazo.js",
-  "/configuracoes.html",
-  "/push.js",
-  "/atualizacao.js",
-  "/manifest.json",
-  "/icons/icon-192.svg",
-  "/icons/icon-512.svg"
+  "./",
+  "./index.html",
+  "./entrar.html",
+  "./veiculos.html",
+  "./prazo.html",
+  "./configuracoes.html",
+  "./estilo.css",
+  "./app.js",
+  "./login.js",
+  "./veiculos.js",
+  "./prazo.js",
+  "./push.js",
+  "./atualizacao.js",
+  "./supabase-config.js",
+  "./supabase-client.js",
+  "./manifest.json",
+  "./icons/icon-192.svg",
+  "./icons/icon-512.svg"
 ];
 
 self.addEventListener("install", (event) => {
@@ -32,7 +34,7 @@ self.addEventListener("activate", (event) => {
     caches.keys()
       .then((nomes) => Promise.all(
         nomes
-          .filter((nome) => nome !== CACHE_NAME)
+          .filter((nome) => nome.startsWith("vencimentos-") && nome !== CACHE_NAME)
           .map((nome) => caches.delete(nome))
       ))
       .then(() => self.clients.claim())
@@ -49,7 +51,7 @@ self.addEventListener("push", (event) => {
   let dados = {
     title: "Vencimentos de veículos",
     body: "Você recebeu um novo aviso.",
-    url: "/index.html"
+    url: "./index.html"
   };
 
   if (event.data) {
@@ -61,9 +63,9 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(dados.title || "Vencimentos de veículos", {
       body: dados.body || "",
-      icon: "/icons/icon-192.svg",
-      badge: "/icons/icon-192.svg",
-      data: { url: dados.url || "/index.html" }
+      icon: "./icons/icon-192.svg",
+      badge: "./icons/icon-192.svg",
+      data: { url: dados.url || "./index.html" }
     })
   );
 });
@@ -72,14 +74,15 @@ self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const destino = event.notification.data && event.notification.data.url
     ? event.notification.data.url
-    : "/index.html";
+    : "./index.html";
+  const destinoUrl = new URL(destino, self.registration.scope).href;
 
   event.waitUntil(
     clients.matchAll({ type: "window", includeUncontrolled: true })
       .then((abas) => {
-        const existente = abas.find((aba) => aba.url.includes(destino));
+        const existente = abas.find((aba) => aba.url === destinoUrl);
         if (existente) return existente.focus();
-        return clients.openWindow(destino);
+        return clients.openWindow(destinoUrl);
       })
   );
 });
@@ -88,7 +91,11 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
 
   const url = new URL(event.request.url);
-  if (url.pathname.startsWith("/api/")) return;
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.includes("/rest/v1/") ||
+      url.pathname.includes("/auth/v1/") ||
+      url.pathname.includes("/functions/v1/") ||
+      url.pathname.includes("/storage/v1/")) return;
 
   event.respondWith(
     fetch(event.request)
@@ -100,7 +107,7 @@ self.addEventListener("fetch", (event) => {
       .catch(async () => {
         const cache = await caches.open(CACHE_NAME);
         return await cache.match(event.request) ||
-          await cache.match("/index.html");
+          await cache.match(new URL("./index.html", self.location).pathname);
       })
   );
 });

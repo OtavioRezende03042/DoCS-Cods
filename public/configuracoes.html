@@ -4,18 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Configurações - Vencimentos</title>
-  <link rel="stylesheet" href="/estilo.css">
-  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="./estilo.css">
+  <link rel="manifest" href="./manifest.json">
   <meta name="theme-color" content="#172033">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js"></script>
+  <script src="./supabase-config.js"></script>
+  <script src="./supabase-client.js"></script>
 </head>
 <body>
   <nav class="barra-navegacao">
     <strong>Vencimentos</strong>
     <div>
-      <a href="/index.html">Painel</a>
-      <a href="/veiculos.html">Veículos</a>
-      <a href="/prazo.html">Novo prazo</a>
-      <a href="/configuracoes.html">Configurações</a>
+      <a href="./index.html">Painel</a>
+      <a href="./veiculos.html">Veículos</a>
+      <a href="./prazo.html">Novo prazo</a>
+      <a href="./configuracoes.html">Configurações</a>
       <button id="sair" type="button">Sair</button>
     </div>
   </nav>
@@ -29,23 +32,19 @@
       <button id="teste-push" type="button" class="botao-secundario">Enviar notificação de teste</button>
       <p id="erro-push" class="erro"></p>
     </section>
-    <section class="cartao">
+    <section id="config-admin" class="cartao">
       <h2>Marcos e execução</h2>
       <form id="form-marcos" class="formulario">
         <label>Marcos padrão separados por vírgula
           <input id="marcos-padrao" name="marcos" value="30,7,0">
         </label>
-        <label>Horário principal
-          <input id="horario-envio" name="horario" type="time" value="08:00">
-        </label>
         <button type="submit">Salvar configurações</button>
       </form>
       <button id="rodar-avisos" type="button" class="botao-secundario">Rodar avisos agora</button>
-      <button id="baixar-backup" type="button" class="botao-secundario">Baixar backup</button>
       <p id="resultado-avisos" class="erro"></p>
     </section>
   </main>
-  <script src="/push.js"></script>
-  <script src="/atualizacao.js"></script>
+  <script src="./push.js"></script>
+  <script src="./atualizacao.js"></script>
 </body>
 </html>

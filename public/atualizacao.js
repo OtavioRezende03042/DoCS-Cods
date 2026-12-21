@@ -25,7 +25,7 @@ function mostrarAvisoAtualizacao() {
 async function iniciarAtualizacaoPwa() {
   if (!("serviceWorker" in navigator)) return;
 
-  registroPwa = await navigator.serviceWorker.register("/sw.js");
+  registroPwa = await navigator.serviceWorker.register("./sw.js");
   if (registroPwa.waiting) {
     atualizacaoEsperando = registroPwa.waiting;
     mostrarAvisoAtualizacao();

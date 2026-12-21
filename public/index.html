@@ -4,21 +4,24 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Painel - Vencimentos</title>
-  <link rel="stylesheet" href="/estilo.css">
-  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="./estilo.css">
+  <link rel="manifest" href="./manifest.json">
   <meta name="theme-color" content="#172033">
-  <link rel="icon" href="/icons/icon-192.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="/icons/icon-192.svg">
+  <link rel="icon" href="./icons/icon-192.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/icon-192.svg">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js"></script>
+  <script src="./supabase-config.js"></script>
+  <script src="./supabase-client.js"></script>
 </head>
 <body>
   <nav class="barra-navegacao">
     <strong>Vencimentos</strong>
     <div>
       <button id="instalar-app" type="button" hidden>Instalar app</button>
-      <a href="/index.html">Painel</a>
-      <a href="/veiculos.html">Veículos</a>
-      <a href="/prazo.html">Novo prazo</a>
-      <a href="/configuracoes.html">Configurações</a>
+      <a href="./index.html">Painel</a>
+      <a href="./veiculos.html">Veículos</a>
+      <a href="./prazo.html">Novo prazo</a>
+      <a href="./configuracoes.html">Configurações</a>
       <button id="sair" type="button">Sair</button>
     </div>
   </nav>
@@ -59,13 +62,13 @@
           <option value="outro">Outro</option>
         </select>
       </label>
-      <a class="botao" href="/prazo.html">+ Novo prazo</a>
+      <a class="botao" href="./prazo.html">+ Novo prazo</a>
     </div>
 
     <section id="lista-prazos" class="lista-prazos"></section>
   </main>
 
-  <script src="/app.js"></script>
-  <script src="/atualizacao.js"></script>
+  <script src="./app.js"></script>
+  <script src="./atualizacao.js"></script>
 </body>
 </html>

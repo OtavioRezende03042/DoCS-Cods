@@ -12,7 +12,8 @@ test("manifesto PWA possui nome, inicio, exibicao e dois icones", () => {
   );
 
   assert.equal(manifest.name, "Vencimentos de Veículos");
-  assert.equal(manifest.start_url, "/index.html");
+  assert.equal(manifest.start_url, "./index.html");
+  assert.equal(manifest.scope, "./");
   assert.equal(manifest.display, "standalone");
   assert.equal(manifest.icons.length, 2);
   assert.ok(fs.existsSync(path.join(raiz, "public", "icons", "icon-192.svg")));
@@ -26,5 +27,10 @@ test("service worker possui cache, atualizacao e chamadas de rede protegidas", (
   assert.match(sw, /caches\.open/);
   assert.match(sw, /skipWaiting/);
   assert.match(sw, /self\.clients\.claim/);
-  assert.match(sw, /\/api\//);
+  assert.match(sw, /\/rest\/v1\//);
+  assert.match(sw, /\/auth\/v1\//);
+  assert.match(sw, /\/functions\/v1\//);
+  assert.match(sw, /\/storage\/v1\//);
+  assert.match(sw, /url\.origin !== self\.location\.origin/);
+  assert.match(sw, /startsWith\("vencimentos-"\)/);
 });

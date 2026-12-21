@@ -15,12 +15,12 @@ test("tela de configuracoes e scripts push existem", () => {
   assert.match(sw, /notificationclick/);
 });
 
-test("push.js sincroniza uma assinatura existente com o servidor", () => {
+test("push.js salva a assinatura do aparelho no Supabase", () => {
   const raiz = path.join(__dirname, "..", "public");
   const push = fs.readFileSync(path.join(raiz, "push.js"), "utf8");
 
   assert.match(push, /getSubscription/);
-  assert.match(push, /\/api\/push\/subscribe/);
+  assert.match(push, /from\("push_subscriptions"\)/);
+  assert.match(push, /onConflict: "endpoint"/);
   assert.match(push, /assinatura\.toJSON/);
-  assert.match(push, /\/api\/push\/status/);
 });
