@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Veículos - Vencimentos</title>
+  <link rel="stylesheet" href="/estilo.css">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#172033">
+  <link rel="apple-touch-icon" href="/icons/icon-192.svg">
+</head>
+<body>
+  <nav class="barra-navegacao">
+    <strong>Vencimentos</strong>
+    <div>
+      <a href="/index.html">Painel</a>
+      <a href="/veiculos.html">Veículos</a>
+      <a href="/prazo.html">Novo prazo</a>
+      <a href="/configuracoes.html">Configurações</a>
+      <button id="sair" type="button">Sair</button>
+    </div>
+  </nav>
+
+  <main class="pagina">
+    <h1>Meus veículos</h1>
+    <section class="cartao">
+      <h2>Novo veículo</h2>
+      <form id="form-veiculo" class="formulario">
+        <label>Apelido<input name="apelido" required></label>
+        <label>Placa<input name="placa" required maxlength="10"></label>
+        <label>Tipo
+          <select name="tipo" required>
+            <option value="carro">Carro</option>
+            <option value="moto">Moto</option>
+            <option value="caminhao">Caminhão</option>
+            <option value="outro">Outro</option>
+          </select>
+        </label>
+        <label>Observação<textarea name="observacao" rows="3"></textarea></label>
+        <button type="submit">Cadastrar veículo</button>
+        <p id="erro-veiculo" class="erro"></p>
+      </form>
+    </section>
+    <section id="lista-veiculos" class="lista-veiculos"></section>
+  </main>
+  <script src="/veiculos.js"></script>
+</body>
+</html>

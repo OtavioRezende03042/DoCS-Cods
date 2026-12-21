@@ -1,37 +1,24 @@
 {
-  "name": "prj-docs-app",
+  "name": "vencimentos-veiculos",
   "version": "0.1.0",
   "private": true,
+  "type": "commonjs",
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint",
-    "test": "vitest run"
+    "start": "node server.js",
+    "test": "node --test",
+    "migrar:supabase": "node scripts/migrar-supabase.js"
+  },
+  "engines": {
+    "node": ">=20"
   },
   "dependencies": {
-    "@supabase/ssr": "^0.12.7",
-    "@supabase/supabase-js": "^2.120.1",
-    "date-fns": "^4.4.0",
-    "next": "16.5.2",
-    "pdf-lib": "^1.17.1",
-    "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "resend": "^6.47.0",
-    "sharp": "^0.35.6",
-    "web-push": "^4.0.0",
-    "zod": "^4.6.7"
-  },
-  "devDependencies": {
-    "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^22.20.8",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "@types/web-push": "^3.6.4",
-    "eslint": "^9.39.5",
-    "eslint-config-next": "16.5.2",
-    "tailwindcss": "4.3.3",
-    "typescript": "^5",
-    "vitest": "^3.2.4"
+    "@supabase/supabase-js": "^2.121.0",
+    "better-sqlite3": "^13.2.0",
+    "cookie-session": "^2.1.1",
+    "express": "^5.1.0",
+    "luxon": "^3.7.2",
+    "multer": "^2.5.0",
+    "node-cron": "^4.6.0",
+    "web-push": "^4.0.0"
   }
 }

@@ -1,0 +1,43 @@
+services:
+  - type: web
+    name: vencimentos-veiculos
+    runtime: docker
+    plan: starter
+    healthCheckPath: /saude
+    disk:
+      name: dados-veiculos
+      mountPath: /app/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TZ
+        value: America/Sao_Paulo
+      - key: DATA_DIR
+        value: /app/data
+      - key: PORT
+        value: 3000
+      - key: APP_PASSWORD
+        sync: false
+      - key: APP_PASSWORD_2
+        sync: false
+      - key: APP_PASSWORD_3
+        sync: false
+      - key: APP_USER_1
+        sync: false
+      - key: APP_USER_2
+        sync: false
+      - key: APP_USER_3
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false

@@ -1,104 +1,101 @@
-# Vencimentos de veículos
+# Vencimentos de Veiculos
 
-MVP para cadastrar veículos e prazos, acompanhar o status por cores e receber notificações push.
+Aplicativo de controle de documentos e vencimentos de veículos. Projeto novo em Node.js 20+, Express, SQLite, notificações Web Push e PWA. Não usa build no frontend.
 
-## Requisitos
+## Executar localmente
 
-- Conta no Supabase
-- Conta na Vercel
-- Node.js 20 ou mais novo
+Requisitos: Node.js 20 ou mais novo.
 
-## Instalação
-
-```bash
+```powershell
 npm install
-npm run dev
+Copy-Item .env.example .env
+npm start
 ```
 
-Abra http://localhost:3000.
+Abra `http://localhost:3000/entrar.html`.
 
-## Testes
+Configure `APP_PASSWORD` e `SESSION_SECRET` no ambiente antes de iniciar. A sessão exige uma chave longa.
 
-```bash
-npm test
-npm run lint
-npm run build
-```
+## Variáveis de ambiente
 
-## Configurar o Supabase
-
-1. Crie um projeto em https://supabase.com.
-2. Em **Authentication > URL Configuration**, adicione `http://localhost:3000/auth/callback` e o domínio final da Vercel.
-3. Para login Google, configure o provedor Google no painel de autenticação.
-4. Execute, em ordem, as migrações `202612160001_initial.sql`, `202612170001_grant_api_table_privileges.sql`, `202612170002_vehicle_documents.sql` e `202612170003_tag_monthly_notification.sql` no SQL Editor do Supabase.
-5. Copie a URL do projeto e a chave publicável (anon) para `.env.local`.
-
-### Erro de login PKCE
-
-Se aparecer "PKCE code verifier not found", solicite um novo link na mesma aba e abra-o no mesmo navegador e perfil. Se o Outlook abrir outro navegador ou perfil, copie o endereço do link e cole no navegador em que o pedido foi iniciado. Não use janela anônima nem limpe os cookies entre solicitar e abrir o link.
+| Variável | Uso |
+|---|---|
+| `APP_PASSWORD` | Senha única do aplicativo |
+| `APP_USER_1` | Nome do dono |
+| `APP_PASSWORD_2` | Senha da segunda pessoa |
+| `APP_USER_2` | Nome da segunda pessoa |
+| `APP_PASSWORD_3` | Senha da terceira pessoa |
+| `APP_USER_3` | Nome da terceira pessoa |
+| `SESSION_SECRET` | Assinatura do cookie de sessão |
+| `VAPID_PUBLIC_KEY` | Chave pública das notificações |
+| `VAPID_PRIVATE_KEY` | Chave privada das notificações |
+| `VAPID_SUBJECT` | Contato em formato `mailto:` |
+| `DATA_DIR` | Pasta persistente do banco e backups |
+| `TZ` | Deve ser `America/Sao_Paulo` |
+| `PORT` | Porta do servidor |
+| `SUPABASE_URL` | URL base do projeto Supabase |
+| `SUPABASE_ANON_KEY` | Chave pública anon ou publishable |
+| `SUPABASE_SERVICE_ROLE_KEY` | Chave administrativa, apenas no ambiente seguro da migração |
 
 ## Chaves VAPID
 
-```bash
+Gere uma vez:
+
+```powershell
 npx web-push generate-vapid-keys
 ```
 
-Preencha `.env.local` com base em `.env.example`.
+Preencha as duas chaves somente nas variáveis de ambiente. Nunca publique a chave privada no GitHub.
 
-## Deploy na Vercel
+## Banco e backups
 
-1. Importe o projeto na Vercel.
-2. Configure as variáveis públicas e privadas necessárias.
-3. Faça o deploy por HTTPS.
-4. Teste a instalação e o push em Android, iPhone instalado na Tela de Início e Chrome/Edge no notebook.
-5. Configure `CRON_SECRET` e mantenha o agendador `/api/notifications/run` ativo pela configuração de Cron da Vercel.
-6. Para o canal de e-mail da Fase 2, configure `RESEND_API_KEY` e `EMAIL_FROM` e preserve o endpoint `/api/email/daily`.
+- Banco: `data/app.db`
+- Backups: `data/backups/`
+- Backup diário às 02:30
+- Retenção: últimos 14 backups
+- Download manual em Configurações
 
-Sem Supabase configurado, os cadastros ficam apenas neste navegador e os avisos automáticos não são enviados.
+## Avisos
 
-## Checklist para colocar em funcionamento
+O agendador roda às 08:00, 12:00 e 17:00 no fuso `America/Sao_Paulo`.
 
-### 1. Supabase
+Os marcos padrão são 30, 7 e 0 dias. Eles podem ser alterados em Configurações.
 
-1. Crie um projeto gratuito no Supabase.
-2. Abra **SQL Editor** e execute, nesta ordem, `supabase/migrations/202612160001_initial.sql`, `supabase/migrations/202612170001_grant_api_table_privileges.sql`, `supabase/migrations/202612170002_vehicle_documents.sql` e `supabase/migrations/202612170003_tag_monthly_notification.sql`. Se as migrações iniciais já foram executadas, execute somente as migrações novas necessárias.
-3. Em **Authentication > Providers**, habilite E-mail e, se desejar, Google.
-4. Em **Authentication > URL Configuration**, adicione:
-   - `http://localhost:3000/auth/callback`
-   - `https://SEU-DOMINIO.vercel.app/auth/callback`
-5. Em **Project Settings > API Keys**, copie a URL, a chave publicável para o navegador e uma chave secreta para o servidor. A chave secreta deve ficar somente em `SUPABASE_SERVICE_ROLE_KEY` e nunca pode usar o prefixo `NEXT_PUBLIC_`.
+## Categorias de documentos
 
-### 2. Chaves VAPID
+Os prazos podem ser separados por veículo e por categoria, incluindo laudos, vistoria, plano de manutenção e ART.
 
-1. Execute `npx web-push generate-vapid-keys`.
-2. Guarde a chave pública em `NEXT_PUBLIC_VAPID_PUBLIC_KEY`.
-3. Guarde a chave privada somente em `VAPID_PRIVATE_KEY`.
-4. Preencha `VAPID_SUBJECT=mailto:seu-email@example.com`.
+Na tela Veículos, o botão Excluir desativa o veículo e arquiva seus prazos ativos.
 
-### 3. Resend (e-mail de reserva da Fase 2)
+## Anexos
 
-1. Crie uma conta no Resend.
-2. Gere uma chave de API.
-3. Configure um remetente verificado.
-4. Preencha `RESEND_API_KEY` e `EMAIL_FROM`.
+Na edição de um prazo, é possível enviar PDF, JPG ou PNG. O limite é de 10 MB por arquivo e 5 arquivos por envio.
+Os arquivos ficam em `data/anexos/` e só podem ser acessados após login.
 
-### 4. Variáveis locais
+## Testes
 
-Copie `.env.example` para `.env.local` e preencha os valores. Reinicie o servidor após alterar as variáveis.
+```powershell
+npm test
+```
 
-### 5. Vercel
+## Docker
 
-1. Importe o projeto no GitHub/GitLab ou use a integração disponível no ambiente.
-2. Configure todas as variáveis em **Settings > Environment Variables**. Use uma chave publicável em `NEXT_PUBLIC_SUPABASE_ANON_KEY` e a chave secreta em `SUPABASE_SERVICE_ROLE_KEY`.
-3. Faça o deploy por HTTPS.
-4. Mantenha `CRON_SECRET` igual nos dois ambientes. Os avisos push são agendados diariamente às 08:00 e o resumo por e-mail às 08:05 (horário de Brasília); esse horário é fixo na configuração atual.
+```powershell
+docker build -t vencimentos-veiculos .
+docker run --name vencimentos-veiculos -p 3000:3000 `
+  -e APP_PASSWORD="senha-longa" `
+  -e SESSION_SECRET="chave-de-sessao-com-pelo-menos-32-caracteres" `
+  -e TZ="America/Sao_Paulo" `
+  -e DATA_DIR="/app/data" `
+  -v ${PWD}/data:/app/data `
+  vencimentos-veiculos
+```
 
-### 6. Teste real
+## Publicar no Render
 
-1. Abra o app pelo HTTPS no Chrome ou Edge do notebook.
-2. Vá em Configurações e toque em **Ativar notificações**.
-3. Envie um teste.
-4. Cadastre um prazo com vencimento no marco atual.
-5. Confirme que o agendador cria apenas um log por documento, vencimento, marco e canal.
-6. No Android, use Chrome e instale pela opção “Instalar app”.
-7. No iPhone/iPad, abra no Safari, use “Adicionar à Tela de Início” e ative notificações dentro do app instalado.
+1. Envie o projeto para o GitHub.
+2. No Render, escolha **New > Blueprint**.
+3. Selecione o repositório e aceite `render.yaml`.
+4. Informe no painel os valores marcados como `sync: false`.
+5. Mantenha uma única instância do serviço.
+6. Confirme `/saude` com HTTPS.

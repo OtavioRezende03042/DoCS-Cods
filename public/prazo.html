@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prazo - Vencimentos</title>
+  <link rel="stylesheet" href="/estilo.css">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#172033">
+  <link rel="apple-touch-icon" href="/icons/icon-192.svg">
+</head>
+<body>
+  <nav class="barra-navegacao">
+    <strong>Vencimentos</strong>
+    <div>
+      <a href="/index.html">Painel</a>
+      <a href="/veiculos.html">Veículos</a>
+      <a href="/prazo.html">Novo prazo</a>
+      <a href="/configuracoes.html">Configurações</a>
+      <button id="sair" type="button">Sair</button>
+    </div>
+  </nav>
+
+  <main class="pagina">
+    <h1 id="titulo-prazo">Novo documento</h1>
+    <section class="cartao">
+      <form id="form-prazo" class="formulario">
+        <label>Veículo<select id="vehicle_id" name="vehicle_id" required></select></label>
+        <label>Tipo
+          <select name="tipo" required>
+            <option value="licenciamento">Licenciamento</option>
+            <option value="ipva">IPVA</option>
+            <option value="seguro">Seguro</option>
+            <option value="tag">Tag</option>
+            <option value="cnh">CNH</option>
+            <option value="revisao">Revisão</option>
+            <option value="extintor">Extintor</option>
+            <option value="multa">Multa</option>
+            <option value="outro">Outro</option>
+          </select>
+        </label>
+        <label>Título opcional<input name="titulo"></label>
+        <label>Categoria
+          <select name="categoria" required>
+            <option value="licenciamento">Licenciamento</option>
+            <option value="ipva">IPVA</option>
+            <option value="seguro">Seguro</option>
+            <option value="tag">Tag</option>
+            <option value="cnh">CNH</option>
+            <option value="revisao">Revisão</option>
+            <option value="extintor">Extintor</option>
+            <option value="multa">Multa</option>
+            <option value="laudo_eletromecanico">Laudo eletromecânico</option>
+            <option value="laudo_opacidade">Laudo de opacidade</option>
+            <option value="laudo_conformidade">Laudo de conformidade</option>
+            <option value="vistoria">Vistoria</option>
+            <option value="plano_manutencao">Plano de manutenção</option>
+            <option value="art">ART</option>
+            <option value="outro">Outro</option>
+          </select>
+        </label>
+        <label>Data de vencimento<input name="vencimento" type="date" required></label>
+        <fieldset>
+          <legend>Avisos</legend>
+          <label><input type="checkbox" name="marco" value="30" checked> 30 dias</label>
+          <label><input type="checkbox" name="marco" value="7" checked> 7 dias</label>
+          <label><input type="checkbox" name="marco" value="0" checked> No dia</label>
+        </fieldset>
+        <label>Observação<textarea name="observacao" rows="3"></textarea></label>
+        <button type="submit">Salvar prazo</button>
+        <p id="erro-prazo" class="erro"></p>
+      </form>
+      <div id="acoes-prazo" hidden>
+        <h2>Renovar ou adiar</h2>
+        <label>Nova data de vencimento
+          <input id="nova-data" type="date">
+        </label>
+        <button id="renovar-prazo" type="button" class="botao">Marcar como renovado</button>
+        <div class="acoes-linha">
+          <button type="button" class="adiar-prazo botao-secundario" data-dias="1">Adiar 1 dia</button>
+          <button type="button" class="adiar-prazo botao-secundario" data-dias="3">Adiar 3 dias</button>
+          <button type="button" class="adiar-prazo botao-secundario" data-dias="7">Adiar 7 dias</button>
+        </div>
+        <button id="excluir-prazo" type="button" class="botao-perigo">Excluir prazo</button>
+      </div>
+      <section id="anexos-prazo" class="secao-anexos" hidden>
+        <h2>Documentos anexados</h2>
+        <form id="form-anexo" class="formulario">
+          <label>Adicionar PDF, JPG ou PNG
+            <input id="arquivos-anexo" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple>
+          </label>
+          <p class="texto-ajuda">Até 5 arquivos por envio e 10 MB por arquivo.</p>
+          <button type="submit" class="botao-secundario">Enviar documentos</button>
+        </form>
+        <div id="lista-anexos" class="lista-anexos"></div>
+        <p id="erro-anexo" class="erro"></p>
+      </section>
+    </section>
+  </main>
+  <script src="/prazo.js"></script>
+</body>
+</html>

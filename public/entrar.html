@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Entrar - Vencimentos</title>
+  <link rel="stylesheet" href="/estilo.css">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#172033">
+  <link rel="apple-touch-icon" href="/icons/icon-192.svg">
+</head>
+<body>
+  <main class="login-container">
+    <section class="login-card" aria-labelledby="titulo-login">
+      <h1 id="titulo-login">Vencimentos de veículos</h1>
+      <p>Acesse seus documentos e vencimentos.</p>
+      <form id="login-form">
+        <label for="email">E-mail</label>
+        <input id="email" name="email" type="email" autocomplete="username">
+        <label for="senha">Senha</label>
+        <input id="senha" name="senha" type="password" autocomplete="current-password" required>
+        <button type="submit">Entrar</button>
+        <p id="login-erro" class="erro" role="alert"></p>
+      </form>
+    </section>
+  </main>
+  <script src="/login.js"></script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+
+test("manifesto PWA possui nome, inicio, exibicao e dois icones", () => {
+  const raiz = path.join(__dirname, "..");
+  const manifest = JSON.parse(
+    fs.readFileSync(path.join(raiz, "public", "manifest.json"), "utf8")
+  );
+
+  assert.equal(manifest.name, "Vencimentos de Veículos");
+  assert.equal(manifest.start_url, "/index.html");
+  assert.equal(manifest.display, "standalone");
+  assert.equal(manifest.icons.length, 2);
+  assert.ok(fs.existsSync(path.join(raiz, "public", "icons", "icon-192.svg")));
+  assert.ok(fs.existsSync(path.join(raiz, "public", "icons", "icon-512.svg")));
+});
+
+test("service worker possui cache, atualizacao e chamadas de rede protegidas", () => {
+  const raiz = path.join(__dirname, "..");
+  const sw = fs.readFileSync(path.join(raiz, "public", "sw.js"), "utf8");
+
+  assert.match(sw, /caches\.open/);
+  assert.match(sw, /skipWaiting/);
+  assert.match(sw, /self\.clients\.claim/);
+  assert.match(sw, /\/api\//);
+});

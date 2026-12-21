@@ -1,56 +1,99 @@
+"use strict";
+
+const CACHE_NAME = "vencimentos-v8";
+const ARQUIVOS_BASE = [
+  "/",
+  "/index.html",
+  "/entrar.html",
+  "/veiculos.html",
+  "/prazo.html",
+  "/estilo.css",
+  "/app.js",
+  "/login.js",
+  "/veiculos.js",
+  "/prazo.js",
+  "/configuracoes.html",
+  "/push.js",
+  "/manifest.json",
+  "/icons/icon-192.svg",
+  "/icons/icon-512.svg"
+];
+
 self.addEventListener("install", (event) => {
-  event.waitUntil(self.skipWaiting());
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ARQUIVOS_BASE))
+  );
+  self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(self.clients.claim());
-});
-
-self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") return;
-  const url = new URL(event.request.url);
-  if (url.origin !== self.location.origin) return;
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const network = fetch(event.request).then((response) => {
-        if (response.ok) {
-          const copy = response.clone();
-          caches.open("asc-v1").then((cache) => cache.put(event.request, copy));
-        }
-        return response;
-      }).catch(() => cached);
-      return cached || network;
-    }),
+  event.waitUntil(
+    caches.keys()
+      .then((nomes) => Promise.all(
+        nomes
+          .filter((nome) => nome !== CACHE_NAME)
+          .map((nome) => caches.delete(nome))
+      ))
+      .then(() => self.clients.claim())
   );
 });
 
 self.addEventListener("push", (event) => {
-  let payload = { title: "Vencimento próximo", body: "Veja os pendentes no app.", url: "/" };
+  let dados = {
+    title: "Vencimentos de veículos",
+    body: "Você recebeu um novo aviso.",
+    url: "/index.html"
+  };
+
   if (event.data) {
     try {
-      payload = event.data.json();
-    } catch {
-      payload.body = event.data.text();
-    }
+      dados = event.data.json();
+    } catch (_erro) {}
   }
-  event.waitUntil(self.registration.showNotification(payload.title, {
-    body: payload.body,
-    icon: "/icon.svg",
-    badge: "/icon.svg",
-    data: { url: payload.url || "/" },
-  }));
+
+  event.waitUntil(
+    self.registration.showNotification(dados.title || "Vencimentos de veículos", {
+      body: dados.body || "",
+      icon: "/icons/icon-192.svg",
+      badge: "/icons/icon-192.svg",
+      data: { url: dados.url || "/index.html" }
+    })
+  );
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = event.notification.data?.url || "/";
-  event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
-    for (const client of clients) {
-      if ("focus" in client) {
-        client.navigate(url);
-        return client.focus();
-      }
-    }
-    return self.clients.openWindow(url);
-  }));
+  const destino = event.notification.data && event.notification.data.url
+    ? event.notification.data.url
+    : "/index.html";
+
+  event.waitUntil(
+    clients.matchAll({ type: "window", includeUncontrolled: true })
+      .then((abas) => {
+        const existente = abas.find((aba) => aba.url.includes(destino));
+        if (existente) return existente.focus();
+        return clients.openWindow(destino);
+      })
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  if (event.request.method !== "GET") return;
+
+  const url = new URL(event.request.url);
+  if (url.pathname.startsWith("/api/")) return;
+
+  event.respondWith(
+    fetch(event.request)
+      .then((resposta) => {
+        const copia = resposta.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copia));
+        return resposta;
+      })
+      .catch(async () => {
+        const cache = await caches.open(CACHE_NAME);
+        return await cache.match(event.request) ||
+          await cache.match("/index.html");
+      })
+  );
 });

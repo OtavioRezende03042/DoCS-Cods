@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Painel - Vencimentos</title>
+  <link rel="stylesheet" href="/estilo.css">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#172033">
+  <link rel="icon" href="/icons/icon-192.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon-192.svg">
+</head>
+<body>
+  <nav class="barra-navegacao">
+    <strong>Vencimentos</strong>
+    <div>
+      <button id="instalar-app" type="button" hidden>Instalar app</button>
+      <a href="/index.html">Painel</a>
+      <a href="/veiculos.html">Veículos</a>
+      <a href="/prazo.html">Novo prazo</a>
+      <a href="/configuracoes.html">Configurações</a>
+      <button id="sair" type="button">Sair</button>
+    </div>
+  </nav>
+
+  <main class="pagina">
+    <h1>Visão geral</h1>
+    <section class="contadores" aria-label="Resumo">
+      <article><strong id="total-vencidos">0</strong><span>Vencidos</span></article>
+      <article><strong id="total-urgentes">0</strong><span>Urgentes</span></article>
+      <article><strong id="total-atencao">0</strong><span>Atenção</span></article>
+    </section>
+
+    <div class="acoes-linha">
+      <label>
+        Filtrar por veículo
+        <select id="filtro-veiculo">
+          <option value="">Todos</option>
+        </select>
+      </label>
+      <label>
+        Filtrar por categoria
+        <select id="filtro-categoria">
+          <option value="">Todas</option>
+          <option value="licenciamento">Licenciamento</option>
+          <option value="ipva">IPVA</option>
+          <option value="seguro">Seguro</option>
+          <option value="tag">Tag</option>
+          <option value="cnh">CNH</option>
+          <option value="revisao">Revisão</option>
+          <option value="extintor">Extintor</option>
+          <option value="multa">Multa</option>
+          <option value="laudo_eletromecanico">Laudo eletromecânico</option>
+          <option value="laudo_opacidade">Laudo de opacidade</option>
+          <option value="laudo_conformidade">Laudo de conformidade</option>
+          <option value="vistoria">Vistoria</option>
+          <option value="plano_manutencao">Plano de manutenção</option>
+          <option value="art">ART</option>
+          <option value="outro">Outro</option>
+        </select>
+      </label>
+      <a class="botao" href="/prazo.html">+ Novo prazo</a>
+    </div>
+
+    <section id="lista-prazos" class="lista-prazos"></section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>
