@@ -33,7 +33,22 @@ test("service worker possui cache, atualizacao e chamadas de rede protegidas", (
   assert.match(sw, /\/storage\/v1\//);
   assert.match(sw, /url\.origin !== self\.location\.origin/);
   assert.match(sw, /startsWith\("vencimentos-"\)/);
-  assert.match(sw, /vencimentos-v12/);
+  assert.match(sw, /vencimentos-v13/);
   assert.match(sw, /cache: "reload"/);
   assert.match(sw, /cache: "no-cache"/);
+});
+
+test("scripts do app não bloqueiam a renderização inicial", () => {
+  const raiz = path.join(__dirname, "..");
+  const paginas = ["index", "veiculos", "prazo", "entrar", "configuracoes"];
+
+  for (const pagina of paginas) {
+    const html = fs.readFileSync(
+      path.join(raiz, "public", `${pagina}.html`),
+      "utf8"
+    );
+    const scripts = html.match(/<script\b[^>]*>/g) || [];
+    assert.ok(scripts.length > 0);
+    assert.ok(scripts.every((script) => /\bdefer\b/.test(script)), pagina);
+  }
 });

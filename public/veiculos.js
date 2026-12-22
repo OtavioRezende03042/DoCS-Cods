@@ -15,24 +15,35 @@ async function carregarVeiculos() {
   const lista = document.querySelector("#lista-veiculos");
   lista.replaceChildren();
 
-  for (const veiculo of data || []) {
-    const proximo = await supabase
-      .from("documents")
-      .select("vencimento")
-      .eq("vehicle_id", veiculo.id)
-      .eq("status", "ativo")
-      .order("vencimento", { ascending: true })
-      .limit(1)
-      .maybeSingle();
-    if (proximo.error) throw proximo.error;
+  const veiculos = data || [];
+  if (veiculos.length === 0) {
+    lista.textContent = "Nenhum veículo cadastrado ainda.";
+    return;
+  }
 
+  const resultadoPrazos = await supabase
+    .from("documents")
+    .select("vehicle_id, vencimento")
+    .in("vehicle_id", veiculos.map((veiculo) => veiculo.id))
+    .eq("status", "ativo")
+    .order("vencimento", { ascending: true });
+  if (resultadoPrazos.error) throw resultadoPrazos.error;
+
+  const proximoPrazoPorVeiculo = new Map();
+  for (const prazo of resultadoPrazos.data || []) {
+    if (!proximoPrazoPorVeiculo.has(prazo.vehicle_id)) {
+      proximoPrazoPorVeiculo.set(prazo.vehicle_id, prazo.vencimento);
+    }
+  }
+
+  for (const veiculo of veiculos) {
     const cartao = document.createElement("article");
     const texto = document.createElement("div");
     const titulo = document.createElement("strong");
     titulo.textContent = `${veiculo.apelido} - ${veiculo.placa}`;
     const detalhe = document.createElement("span");
-    detalhe.textContent = proximo.data
-      ? `Próximo prazo: ${proximo.data.vencimento}`
+    detalhe.textContent = proximoPrazoPorVeiculo.has(veiculo.id)
+      ? `Próximo prazo: ${proximoPrazoPorVeiculo.get(veiculo.id)}`
       : "Nenhum prazo ativo";
     texto.append(titulo, detalhe);
 

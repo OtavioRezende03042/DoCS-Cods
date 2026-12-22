@@ -309,3 +309,79 @@ test("aba de prazos carrega veiculo e salva um novo vencimento", async () => {
   assert.equal(window.location.href, "./index.html");
   assert.equal(elements.get("#erro-prazo").textContent, "");
 });
+
+test("lista de veículos carrega os próximos prazos com uma única consulta", async () => {
+  const raiz = path.join(__dirname, "..");
+  const lista = {
+    children: [],
+    textContent: "",
+    replaceChildren() { this.children = []; },
+    append(element) { this.children.push(element); }
+  };
+  const erro = { textContent: "" };
+  const veiculos = [
+    { id: 9, apelido: "Munk", placa: "UVX-9H59" },
+    { id: 10, apelido: "Carro", placa: "ABC-1234" }
+  ];
+  const documentos = [
+    { vehicle_id: 9, vencimento: "2027-01-31" },
+    { vehicle_id: 10, vencimento: "2027-02-28" },
+    { vehicle_id: 9, vencimento: "2027-03-31" }
+  ];
+  const elements = {
+    "#lista-veiculos": lista,
+    "#erro-veiculo": erro,
+    "#form-veiculo": { addEventListener() {} },
+    "#sair": { addEventListener() {} }
+  };
+  let documentosConsultados = 0;
+  let idsConsultados;
+  const supabaseClient = {
+    from(tabela) {
+      if (tabela === "vehicles") {
+        return {
+          select() { return this; },
+          eq() { return this; },
+          order() { return Promise.resolve({ data: veiculos, error: null }); }
+        };
+      }
+
+      assert.equal(tabela, "documents");
+      documentosConsultados += 1;
+      return {
+        select() { return this; },
+        in(_coluna, ids) { idsConsultados = ids; return this; },
+        eq() { return this; },
+        order() { return Promise.resolve({ data: documentos, error: null }); }
+      };
+    },
+    auth: { signOut: async () => ({ error: null }) }
+  };
+  const document = {
+    querySelector: (seletor) => elements[seletor],
+    createElement() {
+      return {
+        children: [],
+        append(...children) { this.children.push(...children); },
+        addEventListener() {}
+      };
+    }
+  };
+
+  vm.runInNewContext(
+    fs.readFileSync(path.join(raiz, "public", "veiculos.js"), "utf8"),
+    {
+      window: { supabaseClient, confirm: () => true, location: { href: "" } },
+      document,
+      exigirSessaoSupabase: async () => ({ user: { id: "test" } })
+    }
+  );
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.equal(documentosConsultados, 1);
+  assert.deepEqual(idsConsultados, [9, 10]);
+  assert.equal(lista.children.length, 2);
+  assert.equal(lista.children[0].children[1].children[1].textContent, "Próximo prazo: 2027-01-31");
+  assert.equal(lista.children[1].children[1].children[1].textContent, "Próximo prazo: 2027-02-28");
+  assert.equal(erro.textContent, "");
+});

@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "vencimentos-v12";
+const CACHE_NAME = "vencimentos-v13";
 const ARQUIVOS_BASE = [
   "./",
   "./index.html",

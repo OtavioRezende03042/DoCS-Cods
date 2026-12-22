@@ -148,9 +148,9 @@ async function carregarPrazos() {
 }
 
 async function carregarPainel() {
-  await exigirSessaoSupabase();
-  await carregarVeiculosFiltro();
-  await carregarPrazos();
+  const sessao = await exigirSessaoSupabase();
+  if (!sessao) return;
+  await Promise.all([carregarVeiculosFiltro(), carregarPrazos()]);
 }
 
 document.querySelector("#filtro-veiculo").addEventListener("change", () => {
