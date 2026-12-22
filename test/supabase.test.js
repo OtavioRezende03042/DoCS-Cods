@@ -54,3 +54,12 @@ test("frontend Pages usa caminhos relativos e notificacoes exigem autorizacao", 
   assert.match(funcao, /profile\.role !== "admin"/);
   assert.match(funcao, /token === serviceKey/);
 });
+
+test("scripts do navegador isolam o identificador supabase do SDK global", () => {
+  const raiz = path.join(__dirname, "..", "public");
+  for (const arquivo of ["app.js", "login.js", "veiculos.js", "prazo.js", "push.js"]) {
+    const conteudo = fs.readFileSync(path.join(raiz, arquivo), "utf8");
+    assert.match(conteudo, /^"use strict";\s*\(\(\) => \{/);
+    assert.match(conteudo, /\}\)\(\);\s*$/);
+  }
+});

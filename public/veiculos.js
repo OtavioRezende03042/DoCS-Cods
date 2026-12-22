@@ -1,5 +1,6 @@
 "use strict";
 
+(() => {
 const supabase = window.supabaseClient;
 
 async function carregarVeiculos() {
@@ -106,3 +107,4 @@ document.querySelector("#sair").addEventListener("click", async () => {
 carregarVeiculos().catch((erro) => {
   document.querySelector("#erro-veiculo").textContent = erro.message;
 });
+})();

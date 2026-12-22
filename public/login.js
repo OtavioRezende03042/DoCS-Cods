@@ -1,5 +1,6 @@
 "use strict";
 
+(() => {
 const supabase = window.supabaseClient;
 
 const form = document.querySelector("#login-form");
@@ -44,3 +45,4 @@ form.addEventListener("submit", async (event) => {
     erro.textContent = "Erro ao conectar ao Supabase.";
   }
 });
+})();

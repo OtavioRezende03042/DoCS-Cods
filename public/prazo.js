@@ -1,5 +1,6 @@
 "use strict";
 
+(() => {
 const supabase = window.supabaseClient;
 const idPrazo = new URLSearchParams(window.location.search).get("id");
 
@@ -346,3 +347,4 @@ document.querySelector("#sair").addEventListener("click", async () => {
 carregarPrazo().catch((erro) => {
   document.querySelector("#erro-prazo").textContent = erro.message;
 });
+})();

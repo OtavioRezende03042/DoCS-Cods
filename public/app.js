@@ -1,5 +1,6 @@
 "use strict";
 
+(() => {
 let eventoInstalacao = null;
 const supabase = window.supabaseClient;
 
@@ -183,3 +184,4 @@ window.addEventListener("beforeinstallprompt", (event) => {
 carregarPainel().catch((erro) => {
   document.querySelector("#lista-prazos").textContent = erro.message;
 });
+})();

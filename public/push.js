@@ -1,5 +1,6 @@
 "use strict";
 
+(() => {
 const supabase = window.supabaseClient;
 const ativar = document.querySelector("#ativar-push");
 const testar = document.querySelector("#teste-push");
@@ -161,3 +162,4 @@ if ("serviceWorker" in navigator) {
 carregarConfiguracoes().catch((falha) => {
   document.querySelector("#resultado-avisos").textContent = falha.message;
 });
+})();
