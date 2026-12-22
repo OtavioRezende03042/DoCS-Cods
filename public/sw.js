@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "vencimentos-v10";
+const CACHE_NAME = "vencimentos-v11";
 const ARQUIVOS_BASE = [
   "./",
   "./index.html",
@@ -24,7 +24,9 @@ const ARQUIVOS_BASE = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ARQUIVOS_BASE))
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(
+      ARQUIVOS_BASE.map((arquivo) => new Request(arquivo, { cache: "reload" }))
+    ))
   );
   self.skipWaiting();
 });
@@ -98,7 +100,7 @@ self.addEventListener("fetch", (event) => {
       url.pathname.includes("/storage/v1/")) return;
 
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, { cache: "no-cache" })
       .then((resposta) => {
         const copia = resposta.clone();
         caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copia));
