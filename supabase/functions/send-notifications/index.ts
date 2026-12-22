@@ -163,12 +163,12 @@ Deno.serve(async (request) => {
     if (document.adiado_ate && today < document.adiado_ate) continue;
     const remaining = daysBetween(today, document.vencimento);
     if (remaining >= 0) {
-      const milestones = Array.isArray(document.antecedencias) && document.antecedencias.length
+      const milestones: unknown[] = Array.isArray(document.antecedencias) && document.antecedencias.length
         ? document.antecedencias
         : marcos;
       const reached = milestones
         .map(Number)
-        .filter((milestone) => milestone >= remaining);
+        .filter((milestone: number) => milestone >= remaining);
       for (const milestone of reached) {
         const existing = await supabase
           .from("notification_log")
