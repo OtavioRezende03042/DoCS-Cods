@@ -35,6 +35,14 @@ create table if not exists public.documents (
   observacao text not null default ''
 );
 
+create index if not exists documents_active_vencimento_idx
+  on public.documents (vencimento)
+  where status = 'ativo';
+
+create index if not exists documents_active_vehicle_vencimento_idx
+  on public.documents (vehicle_id, vencimento)
+  where status = 'ativo';
+
 create table if not exists public.document_attachments (
   id bigint generated always as identity primary key,
   document_id bigint not null references public.documents(id) on delete cascade,
@@ -44,6 +52,9 @@ create table if not exists public.document_attachments (
   tamanho bigint not null,
   criado_em timestamptz not null default now()
 );
+
+create index if not exists document_attachments_document_created_idx
+  on public.document_attachments (document_id, criado_em desc);
 
 create table if not exists public.push_subscriptions (
   id bigint generated always as identity primary key,

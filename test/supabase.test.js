@@ -19,6 +19,9 @@ test("arquivo de migracao Supabase contem usuarios compartilhados e anexos", () 
   assert.match(sql, /insert into storage\.buckets/);
   assert.match(sql, /usuario_ativo/);
   assert.match(sql, /usuario_admin/);
+  assert.match(sql, /documents_active_vencimento_idx/);
+  assert.match(sql, /documents_active_vehicle_vencimento_idx/);
+  assert.match(sql, /document_attachments_document_created_idx/);
 });
 
 test("migracao restringe acesso anonimo, configura storage e torna-se reaplicavel", () => {
@@ -195,6 +198,7 @@ test("status push sai da verificacao quando o aparelho suporta notificacoes", as
     }
   };
   const document = { querySelector: (seletor) => elementos.get(seletor) };
+  let verificacoesAcesso = 0;
 
   vm.runInNewContext(
     fs.readFileSync(path.join(raiz, "public", "push.js"), "utf8"),
@@ -203,7 +207,13 @@ test("status push sai da verificacao quando o aparelho suporta notificacoes", as
       navigator,
       Notification: window.Notification,
       document,
-      exigirSessaoSupabase: async () => ({ user: { id: "test" } })
+      exigirSessaoSupabase: async () => {
+        verificacoesAcesso += 1;
+        return {
+          session: { user: { id: "test" } },
+          profile: { role: "admin" }
+        };
+      }
     }
   );
   await new Promise((resolve) => setImmediate(resolve));
@@ -214,6 +224,8 @@ test("status push sai da verificacao quando o aparelho suporta notificacoes", as
   );
   assert.equal(elementos.get("#ativar-push").disabled, false);
   assert.equal(elementos.get("#teste-push").disabled, true);
+  assert.equal(elementos.get("#config-admin").hidden, false);
+  assert.equal(verificacoesAcesso, 1);
 });
 
 test("aba de prazos carrega veiculo e salva um novo vencimento", async () => {
@@ -384,4 +396,50 @@ test("lista de veículos carrega os próximos prazos com uma única consulta", a
   assert.equal(lista.children[0].children[1].children[1].textContent, "Próximo prazo: 2027-01-31");
   assert.equal(lista.children[1].children[1].children[1].textContent, "Próximo prazo: 2027-02-28");
   assert.equal(erro.textContent, "");
+});
+
+test("helper de sessão retorna perfil ativo e encerra sessão inativa", async () => {
+  const raiz = path.join(__dirname, "..");
+  let perfil = { nome: "Admin", role: "admin", ativo: true };
+  let sessoesEncerradas = 0;
+  const session = { user: { id: "user-1" } };
+  const supabaseClient = {
+    auth: {
+      getSession: async () => ({ data: { session }, error: null }),
+      signOut: async () => {
+        sessoesEncerradas += 1;
+        return { error: null };
+      }
+    },
+    from(tabela) {
+      assert.equal(tabela, "user_profiles");
+      return {
+        select() { return this; },
+        eq() { return this; },
+        maybeSingle: async () => ({ data: perfil, error: null })
+      };
+    }
+  };
+  const context = {
+    window: {
+      supabase: { createClient: () => supabaseClient },
+      SUPABASE_URL: "https://example.supabase.co",
+      SUPABASE_PUBLISHABLE_KEY: "public-test-key",
+      location: { href: "" }
+    }
+  };
+  vm.runInNewContext(
+    fs.readFileSync(path.join(raiz, "public", "supabase-client.js"), "utf8"),
+    context
+  );
+
+  const acesso = await context.exigirSessaoSupabase();
+  assert.equal(acesso.session.user.id, "user-1");
+  assert.equal(acesso.profile.role, "admin");
+  assert.equal(sessoesEncerradas, 0);
+
+  perfil = { ...perfil, ativo: false };
+  assert.equal(await context.exigirSessaoSupabase(), null);
+  assert.equal(sessoesEncerradas, 1);
+  assert.equal(context.window.location.href, "./entrar.html");
 });

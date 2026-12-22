@@ -6,6 +6,12 @@ const ativar = document.querySelector("#ativar-push");
 const testar = document.querySelector("#teste-push");
 const status = document.querySelector("#status-push");
 const erro = document.querySelector("#erro-push");
+let verificacaoAcesso;
+
+function obterAcesso() {
+  if (!verificacaoAcesso) verificacaoAcesso = exigirSessaoSupabase();
+  return verificacaoAcesso;
+}
 
 function chavePublicaVapid(chave) {
   const base64 = chave.replace(/-/g, "+").replace(/_/g, "/");
@@ -15,8 +21,8 @@ function chavePublicaVapid(chave) {
 }
 
 async function atualizarStatus() {
-  const sessao = await exigirSessaoSupabase();
-  if (!sessao) return;
+  const acesso = await obterAcesso();
+  if (!acesso) return;
   if (!("serviceWorker" in navigator) ||
       !("PushManager" in window) ||
       !("Notification" in window)) {
@@ -95,18 +101,12 @@ testar.addEventListener("click", async () => {
 });
 
 async function carregarConfiguracoes() {
-  await exigirSessaoSupabase();
-  const usuario = await supabase.auth.getUser();
-  if (usuario.error || !usuario.data.user) throw usuario.error || new Error("Sessão inválida.");
-  const perfil = await supabase
-    .from("user_profiles")
-    .select("role")
-    .eq("id", usuario.data.user.id)
-    .single();
-  if (perfil.error) throw perfil.error;
-  document.querySelector("#config-admin").hidden = perfil.data.role !== "admin";
+  const acesso = await obterAcesso();
+  if (!acesso) return;
+  const perfil = acesso.profile;
+  document.querySelector("#config-admin").hidden = perfil.role !== "admin";
 
-  if (perfil.data.role !== "admin") return;
+  if (perfil.role !== "admin") return;
   const marcos = await supabase
     .from("settings")
     .select("chave, valor")

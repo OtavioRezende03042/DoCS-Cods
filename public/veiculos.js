@@ -4,7 +4,8 @@
 const supabase = window.supabaseClient;
 
 async function carregarVeiculos() {
-  await exigirSessaoSupabase();
+  const acesso = await exigirSessaoSupabase();
+  if (!acesso) return;
   const { data, error } = await supabase
     .from("vehicles")
     .select("id, apelido, placa, tipo, observacao")

@@ -14,7 +14,7 @@ window.supabaseClient = window.supabase.createClient(
 
 async function exigirSessaoSupabase() {
   const sessao = await window.supabaseClient.auth.getSession();
-  if (!sessao.data.session) {
+  if (sessao.error || !sessao.data?.session) {
     window.location.href = "./entrar.html";
     return null;
   }
@@ -31,5 +31,8 @@ async function exigirSessaoSupabase() {
     return null;
   }
 
-  return sessao.data.session;
+  return {
+    session: sessao.data.session,
+    profile: perfil.data
+  };
 }

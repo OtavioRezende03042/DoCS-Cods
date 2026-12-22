@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "vencimentos-v13";
+const CACHE_NAME = "vencimentos-v14";
 const ARQUIVOS_BASE = [
   "./",
   "./index.html",
@@ -94,22 +94,33 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.includes("/rest/v1/") ||
+  if (url.pathname === "/api" ||
+      url.pathname.includes("/api/") ||
+      url.pathname === "/saude" ||
+      url.pathname.includes("/rest/v1/") ||
       url.pathname.includes("/auth/v1/") ||
       url.pathname.includes("/functions/v1/") ||
       url.pathname.includes("/storage/v1/")) return;
 
   event.respondWith(
-    fetch(event.request, { cache: "no-cache" })
-      .then((resposta) => {
-        const copia = resposta.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copia));
+    (async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const emCache = await cache.match(event.request);
+      if (emCache) return emCache;
+
+      try {
+        const resposta = await fetch(event.request);
+        if (resposta.ok) await cache.put(event.request, resposta.clone());
         return resposta;
-      })
-      .catch(async () => {
-        const cache = await caches.open(CACHE_NAME);
-        return await cache.match(event.request) ||
-          await cache.match(new URL("./index.html", self.location).pathname);
-      })
+      } catch (erro) {
+        if (event.request.mode === "navigate") {
+          const fallback = await cache.match(
+            new URL("./index.html", self.location).pathname
+          );
+          if (fallback) return fallback;
+        }
+        throw erro;
+      }
+    })()
   );
 });

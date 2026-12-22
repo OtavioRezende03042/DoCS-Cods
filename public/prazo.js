@@ -57,7 +57,8 @@ async function carregarVeiculos() {
 }
 
 async function carregarPrazo() {
-  await exigirSessaoSupabase();
+  const acesso = await exigirSessaoSupabase();
+  if (!acesso) return;
   await carregarVeiculos();
   if (!idPrazo) return;
 
