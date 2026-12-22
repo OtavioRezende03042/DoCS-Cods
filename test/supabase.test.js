@@ -4,6 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const vm = require("node:vm");
 
 test("arquivo de migracao Supabase contem usuarios compartilhados e anexos", () => {
   const raiz = path.join(__dirname, "..");
@@ -62,4 +63,249 @@ test("scripts do navegador isolam o identificador supabase do SDK global", () =>
     assert.match(conteudo, /^"use strict";\s*\(\(\) => \{/);
     assert.match(conteudo, /\}\)\(\);\s*$/);
   }
+});
+
+test("cadastro de veículo reseta o formulário após a resposta assíncrona", async () => {
+  const raiz = path.join(__dirname, "..");
+  const listeners = {};
+  const erro = { textContent: "" };
+  const lista = { replaceChildren() {} };
+  const form = {
+    resetCount: 0,
+    addEventListener(nome, callback) {
+      listeners[`form-${nome}`] = callback;
+    },
+    reset() {
+      this.resetCount += 1;
+    }
+  };
+  let inserted;
+  const vehiclesQuery = {
+    select() { return this; },
+    eq() { return this; },
+    order() { return Promise.resolve({ data: [], error: null }); },
+    insert(registro) {
+      inserted = registro;
+      return Promise.resolve({ error: null });
+    }
+  };
+  const supabaseClient = {
+    from(tabela) {
+      assert.equal(tabela, "vehicles");
+      return vehiclesQuery;
+    },
+    auth: { signOut: async () => ({ error: null }) }
+  };
+  const document = {
+    querySelector(seletor) {
+      return {
+        "#form-veiculo": form,
+        "#erro-veiculo": erro,
+        "#lista-veiculos": lista,
+        "#sair": { addEventListener: (nome, callback) => {
+          listeners[`sair-${nome}`] = callback;
+        } }
+      }[seletor];
+    }
+  };
+  class MockFormData {
+    constructor(origem) {
+      assert.equal(origem, form);
+    }
+    [Symbol.iterator]() {
+      return [
+        ["apelido", "Caminhão Munk"],
+        ["placa", "UVX-9H59"],
+        ["tipo", "caminhao"],
+        ["observacao", ""]
+      ][Symbol.iterator]();
+    }
+  }
+
+  vm.runInNewContext(
+    fs.readFileSync(path.join(raiz, "public", "veiculos.js"), "utf8"),
+    {
+      window: { supabaseClient, location: { href: "" } },
+      document,
+      FormData: MockFormData,
+      exigirSessaoSupabase: async () => ({ user: { id: "test" } })
+    }
+  );
+  await new Promise((resolve) => setImmediate(resolve));
+
+  let dispatchando = true;
+  const evento = {
+    preventDefault() {},
+    get currentTarget() {
+      return dispatchando ? form : null;
+    }
+  };
+  const envio = listeners["form-submit"](evento);
+  dispatchando = false;
+  await envio;
+
+  assert.equal(inserted.placa, "UVX-9H59");
+  assert.equal(form.resetCount, 1);
+  assert.equal(erro.textContent, "");
+});
+
+test("status push sai da verificacao quando o aparelho suporta notificacoes", async () => {
+  const raiz = path.join(__dirname, "..");
+  const elementos = new Map();
+  for (const seletor of [
+    "#ativar-push", "#teste-push", "#status-push", "#erro-push",
+    "#config-admin", "#marcos-padrao", "#form-marcos",
+    "#resultado-avisos", "#rodar-avisos", "#sair"
+  ]) {
+    elementos.set(seletor, {
+      textContent: seletor === "#status-push" ? "Verificando suporte..." : "",
+      value: "",
+      addEventListener() {},
+      hidden: false,
+      disabled: false
+    });
+  }
+  const registro = { pushManager: { getSubscription: async () => null } };
+  const supabaseClient = {
+    auth: { getUser: async () => ({ data: { user: { id: "test" } }, error: null }) },
+    from(tabela) {
+      const resultado = tabela === "user_profiles"
+        ? { data: { role: "admin" }, error: null }
+        : { data: [], error: null };
+      return {
+        select() { return this; },
+        eq() { return this; },
+        in() { return Promise.resolve(resultado); },
+        single() { return Promise.resolve(resultado); }
+      };
+    },
+    functions: { invoke: async () => ({ data: null, error: null }) }
+  };
+  const window = {
+    supabaseClient,
+    PushManager: {},
+    Notification: { permission: "granted" },
+    location: { href: "" }
+  };
+  const navigator = {
+    userAgent: "test browser",
+    serviceWorker: {
+      ready: Promise.resolve(registro),
+      register: async () => registro
+    }
+  };
+  const document = { querySelector: (seletor) => elementos.get(seletor) };
+
+  vm.runInNewContext(
+    fs.readFileSync(path.join(raiz, "public", "push.js"), "utf8"),
+    {
+      window,
+      navigator,
+      Notification: window.Notification,
+      document,
+      exigirSessaoSupabase: async () => ({ user: { id: "test" } })
+    }
+  );
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.equal(
+    elementos.get("#status-push").textContent,
+    "Avisos disponíveis neste aparelho."
+  );
+  assert.equal(elementos.get("#ativar-push").disabled, false);
+  assert.equal(elementos.get("#teste-push").disabled, true);
+});
+
+test("aba de prazos carrega veiculo e salva um novo vencimento", async () => {
+  const raiz = path.join(__dirname, "..");
+  const listeners = {};
+  const inserted = [];
+  const elements = new Map();
+  for (const seletor of [
+    "#vehicle_id", "#form-prazo", "#form-anexo", "#renovar-prazo",
+    "#excluir-prazo", "#sair", "#erro-prazo", "#erro-anexo"
+  ]) {
+    elements.set(seletor, {
+      value: seletor === "#vehicle_id" ? "" : undefined,
+      textContent: "",
+      disabled: false,
+      replaceChildren() { this.options = []; },
+      append(opcao) {
+        this.options.push(opcao);
+        if (!this.value) this.value = opcao.value;
+      },
+      addEventListener(nome, callback) {
+        listeners[`${seletor}-${nome}`] = callback;
+      }
+    });
+  }
+  const veiculosQuery = {
+    select() { return this; },
+    eq() { return this; },
+    order() {
+      return Promise.resolve({
+        data: [{ id: 9, apelido: "Munk", placa: "UVX-9H59" }],
+        error: null
+      });
+    }
+  };
+  const supabaseClient = {
+    from(tabela) {
+      if (tabela === "vehicles") return veiculosQuery;
+      return {
+        insert(registro) {
+          inserted.push(registro);
+          return Promise.resolve({ error: null });
+        }
+      };
+    },
+    auth: { signOut: async () => ({ error: null }) }
+  };
+  const document = {
+    querySelector: (seletor) => elements.get(seletor),
+    querySelectorAll: () => [],
+    createElement: () => ({})
+  };
+  class MockFormData {
+    get(nome) {
+      return {
+        vehicle_id: "9",
+        tipo: "licenciamento",
+        titulo: "Licenciamento",
+        categoria: "licenciamento",
+        vencimento: "2027-01-31",
+        observacao: "Renovar antes"
+      }[nome];
+    }
+    getAll(nome) {
+      return nome === "marco" ? ["30", "7", "0"] : [];
+    }
+  }
+  const window = {
+    location: { search: "", href: "" },
+    supabaseClient
+  };
+
+  vm.runInNewContext(
+    fs.readFileSync(path.join(raiz, "public", "prazo.js"), "utf8"),
+    {
+      window,
+      document,
+      FormData: MockFormData,
+      URLSearchParams,
+      exigirSessaoSupabase: async () => ({ user: { id: "test" } })
+    }
+  );
+  await new Promise((resolve) => setImmediate(resolve));
+
+  await listeners["#form-prazo-submit"]({
+    preventDefault() {},
+    currentTarget: elements.get("#form-prazo")
+  });
+
+  assert.equal(inserted.length, 1);
+  assert.equal(inserted[0].vehicle_id, 9);
+  assert.deepEqual(Array.from(inserted[0].antecedencias), [30, 7, 0]);
+  assert.equal(window.location.href, "./index.html");
+  assert.equal(elements.get("#erro-prazo").textContent, "");
 });

@@ -81,8 +81,9 @@ async function carregarVeiculos() {
 
 document.querySelector("#form-veiculo").addEventListener("submit", async (event) => {
   event.preventDefault();
+  const form = event.currentTarget;
   const erro = document.querySelector("#erro-veiculo");
-  const dados = Object.fromEntries(new FormData(event.currentTarget));
+  const dados = Object.fromEntries(new FormData(form));
   try {
     const resultado = await supabase.from("vehicles").insert({
       apelido: dados.apelido.trim(),
@@ -92,7 +93,7 @@ document.querySelector("#form-veiculo").addEventListener("submit", async (event)
       ativo: true
     });
     if (resultado.error) throw resultado.error;
-    event.currentTarget.reset();
+    form.reset();
     await carregarVeiculos();
   } catch (falha) {
     erro.textContent = falha.message;

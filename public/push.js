@@ -15,8 +15,11 @@ function chavePublicaVapid(chave) {
 }
 
 async function atualizarStatus() {
-  await exigirSessaoSupabase();
-  if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
+  const sessao = await exigirSessaoSupabase();
+  if (!sessao) return;
+  if (!("serviceWorker" in navigator) ||
+      !("PushManager" in window) ||
+      !("Notification" in window)) {
     status.textContent = "Este navegador não oferece notificações push.";
     ativar.disabled = true;
     testar.disabled = true;
@@ -25,6 +28,11 @@ async function atualizarStatus() {
 
   const registro = await navigator.serviceWorker.ready;
   const assinatura = await registro.pushManager.getSubscription();
+  status.textContent = assinatura
+    ? "Avisos ativados neste aparelho."
+    : Notification.permission === "denied"
+      ? "Notificações bloqueadas nas permissões deste site."
+      : "Avisos disponíveis neste aparelho.";
   testar.disabled = !assinatura;
   ativar.textContent = assinatura
     ? "Avisos já ativados neste aparelho"
@@ -157,7 +165,10 @@ document.querySelector("#sair").addEventListener("click", async () => {
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js")
     .then(atualizarStatus)
-    .catch((falha) => { erro.textContent = falha.message; });
+    .catch((falha) => {
+      status.textContent = "Não foi possível verificar notificações neste aparelho.";
+      erro.textContent = falha.message;
+    });
 }
 carregarConfiguracoes().catch((falha) => {
   document.querySelector("#resultado-avisos").textContent = falha.message;
